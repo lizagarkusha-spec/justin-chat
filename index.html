@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>DM with Justin — Instagram chat simulator (A1+)</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#f2f2f4;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#111}
+button{font:inherit;cursor:pointer}
+.app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:#fff;position:relative;overflow:hidden;box-shadow:0 0 30px rgba(0,0,0,.06)}
+/* header */
+.hd{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #efefef;background:#fff;z-index:3}
+.hd svg{width:24px;height:24px;stroke:#111;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ava{width:34px;height:34px;border-radius:50%;padding:2px;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);flex:none}
+.ava span{display:flex;width:100%;height:100%;border-radius:50%;background:#fff3e6;border:2px solid #fff;align-items:center;justify-content:center;font-size:17px}
+.who{flex:1;min-width:0;line-height:1.15}
+.who b{font-size:15px}
+.who small{display:block;font-size:12px;color:#737373}
+.who small i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#1fc15e;margin-right:4px}
+.icon{background:none;border:0;padding:4px;display:flex}
+.book{background:#fde3ec;color:#c2185b;border:0;border-radius:16px;padding:6px 10px;font-size:13px;font-weight:600;display:flex;gap:4px;align-items:center}
+.meter{display:flex;align-items:center;gap:8px;padding:6px 14px;font-size:12px;color:#8e8e8e;border-bottom:1px solid #f5f5f5}
+.bar{flex:1;height:6px;border-radius:3px;background:#f3e7ee;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f77fa8,#e1306c);transition:width .6s}
+/* chat */
+.chat{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:3px;scroll-behavior:smooth}
+.prof{text-align:center;padding:14px 0 18px;color:#737373;font-size:13px}
+.prof .ava{width:84px;height:84px;margin:0 auto 8px}
+.prof .ava span{font-size:42px;border-width:3px}
+.prof b{display:block;color:#111;font-size:17px}
+.prof .vb{display:inline-block;margin-top:10px;background:#efefef;color:#111;border-radius:8px;padding:6px 14px;font-weight:600;font-size:13px}
+.row{display:flex;align-items:flex-end;gap:7px;max-width:82%;animation:pop .25s ease}
+.row.j{align-self:flex-start}
+.row.me{align-self:flex-end;flex-direction:row-reverse}
+.row .mini{width:26px;height:26px;border-radius:50%;background:#fff3e6;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.row .mini.hide{visibility:hidden}
+.bub{padding:9px 14px;border-radius:20px;font-size:15.5px;line-height:1.35;position:relative;word-wrap:break-word;cursor:pointer}
+.j .bub{background:#efefef}
+.me .bub{background:linear-gradient(135deg,#a033ff 0%,#6a4dfa 50%,#3a8bff 100%);color:#fff}
+.bub .sl{text-decoration:underline;text-decoration-color:#e1306c;text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600}
+.react{position:absolute;bottom:-12px;left:-6px;background:#fff;border-radius:12px;padding:1px 5px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.15);animation:heart .5s ease}
+.row.me.hasr{margin-bottom:12px}
+.fix{display:block;font-size:11px;opacity:.85;margin-top:2px}
+.seen{align-self:flex-end;font-size:11px;color:#8e8e8e;margin:2px 4px 4px}
+.chip{align-self:center;font-size:12px;color:#8e8e8e;margin:12px 0 8px;text-align:center}
+.chip.sec{color:#c2185b;font-weight:700;font-size:13px;background:#fde3ec;padding:4px 12px;border-radius:12px}
+.chip.note{background:#fff7d6;color:#6b5400;border-radius:12px;padding:6px 12px;font-size:13px;max-width:85%}
+.typing .bub{display:flex;gap:4px;padding:13px 14px}
+.typing .bub i{width:7px;height:7px;border-radius:50%;background:#9a9a9a;animation:dot 1.2s infinite}
+.typing .bub i:nth-child(2){animation-delay:.15s}.typing .bub i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes heart{0%{transform:scale(0)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* panel */
+.panel{border-top:1px solid #efefef;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;max-height:52%;overflow-y:auto}
+.task{font-size:13px;color:#555;margin-bottom:8px;display:flex;gap:6px;align-items:flex-start}
+.task b{color:#c2185b;white-space:nowrap}
+.wait{color:#8e8e8e;font-size:14px;padding:10px 4px;text-align:center}
+.opts{display:flex;flex-direction:column;gap:7px}
+.opt{text-align:left;border:1.5px solid #e6e6e6;background:#fff;border-radius:18px;padding:10px 14px;font-size:15px;transition:.15s}
+.opt:hover{border-color:#b98cff}
+.opt.bad{border-color:#ff9aa8;background:#fff1f3;color:#b0002a;text-decoration:line-through;cursor:default}
+.opt.good{border-color:#5ccf8a;background:#eefbf3}
+.why{background:#fff1f3;color:#8a0020;border-radius:12px;padding:8px 12px;font-size:13.5px;margin-top:8px;animation:pop .2s}
+.why.hint{background:#fff7d6;color:#6b5400}
+.build{min-height:46px;border:1.5px dashed #d8c6ff;border-radius:18px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;background:#faf7ff}
+.build:empty::before{content:"Нажимай на слова 👇";color:#aaa;font-size:13px;padding-left:8px}
+.bank{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tile{border:1.5px solid #e1d5ff;background:#fff;border-radius:14px;padding:7px 12px;font-size:15px}
+.build .tile{background:#6a4dfa;color:#fff;border-color:#6a4dfa}
+.shake{animation:shake .35s}
+.inrow{display:flex;gap:8px;align-items:center}
+.inp{flex:1;border:1.5px solid #e6e6e6;border-radius:22px;padding:11px 16px;font-size:16px;outline:none;min-width:0}
+.inp:focus{border-color:#b98cff}
+.send{border:0;background:#3a8bff;color:#fff;border-radius:22px;padding:11px 16px;font-weight:600;font-size:15px}
+.send:disabled{opacity:.4}
+.lnk{background:none;border:0;color:#3a8bff;font-size:13px;padding:6px 2px}
+.ex{font-size:12.5px;color:#8e8e8e;margin-top:6px}
+/* overlays */
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:10;animation:fade .2s}
+.ov.center{align-items:center;justify-content:center;padding:18px}
+@keyframes fade{from{opacity:0}}
+.sheet{background:#fff;width:100%;max-height:86%;overflow-y:auto;border-radius:20px 20px 0 0;padding:8px 16px 24px;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+.grab{width:40px;height:4px;border-radius:2px;background:#ddd;margin:4px auto 10px}
+.sheet h3{margin:16px 0 8px;font-size:15px;color:#fff;background:#ec6693;border-radius:16px;padding:7px 12px;text-align:center}
+.sheet h3.alt{background:none;color:#b0245f;text-align:left;padding:0;font-size:17px}
+.ph{display:flex;align-items:center;gap:8px;border:1px solid #f6d2df;background:#fff9fb;border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.ph div{flex:1;font-size:14px}.ph div small{display:block;color:#666;font-size:13px}
+.say{border:0;background:#fde3ec;border-radius:50%;width:32px;height:32px;flex:none}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sg{background:#fde3ec;border-radius:16px;padding:8px 10px;font-size:13.5px;text-align:center}
+.sg b{color:#b0245f}
+.tip{background:#fdf4dc;border:1px solid #f3dd9b;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:14px;line-height:1.5}
+.card{background:#fff;border-radius:22px;padding:22px 20px;width:100%;max-width:420px;max-height:92%;overflow-y:auto;text-align:center;animation:up .3s}
+.card h1{font-size:22px;margin:6px 0 4px}
+.card p{color:#555;font-size:14.5px;line-height:1.45;margin:8px 0}
+.card .big{font-size:46px}
+.card .inp{width:100%;margin:10px 0;text-align:center}
+.btn{width:100%;border:0;border-radius:14px;padding:13px;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(90deg,#ec6693,#a033ff);margin-top:6px}
+.btn.sec{background:#f1f1f3;color:#222}
+.steps{text-align:left;background:#faf7ff;border-radius:14px;padding:10px 14px;font-size:13.5px;color:#444;line-height:1.6;margin:10px 0}
+.mist{text-align:left;font-size:13.5px;margin-top:10px}
+.mist div{border-left:3px solid #ec6693;padding:4px 10px;margin-bottom:6px;background:#fff9fb;border-radius:0 8px 8px 0}
+.mist s{color:#b0002a}.mist b{color:#137a3e}
+.logo{margin-top:16px;display:inline-block;background:#faf3e3;border-radius:10px;padding:5px 12px;font-weight:800;font-size:15px;letter-spacing:.3px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="hd">
+    <button class="icon" aria-label="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ava"><span>🤠</span></div>
+    <div class="who"><b>justin.tx</b><small><i></i>Active now</small></div>
+    <button class="icon" aria-label="call"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg></button>
+    <button class="icon" aria-label="video"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg></button>
+    <button class="book" id="bookBtn">📖 Фразы</button>
+  </div>
+  <div class="meter"><span>💗 Justin</span><div class="bar"><i id="bar"></i></div><span id="cnt">0/0</span></div>
+  <div class="chat" id="chat">
+    <div class="prof">
+      <div class="ava"><span>🤠</span></div>
+      <b>Justin</b>justin.tx · Instagram<br>Austin, Texas 🇺🇸 · 🛹 · 🌮 · 🐶
+      <br><span class="vb">View profile</span>
+    </div>
+  </div>
+  <div class="panel" id="panel"><div class="wait">…</div></div>
+</div>
+
+<script>
+/* ---------- data ---------- */
+const PHRASES=[
+ ["1. Say hi 👋",[["Hey! What's up?","Привет!"],["Nice to meet you!","Приятно познакомиться!"],["I like your profile.","Мне нравится твой профиль."],["Where are you from?","Откуда ты?"]]],
+ ["2. Ask back ❓",[["What do you do for fun?","Чем ты любишь заниматься?"],["How about you? (hbu)","А ты?"],["What are you up to? (wyd)","Чем занимаешься сейчас?"],["Tell me more!","Расскажи подробнее!"]]],
+ ["3. Be sweet 💖",[["You have a great smile.","У тебя классная улыбка."],["That sounds fun!","Звучит весело!"],["You made me smile 😊","Ты заставил меня улыбнуться"],["I really like talking to you.","Мне очень нравится с тобой общаться."]]],
+ ["4. Make plans 📅",[["Are you free this weekend?","Ты свободен в эти выходные?"],["Would you like to (video) call?","Хочешь созвониться по видео?"],["Talk to you later! (ttyl)","Поговорим позже!"],["Good night! Sweet dreams 🌙","Спокойной ночи! Сладких снов"]]]
+];
+const SLANG=[["lol","laughing out loud 😂"],["omg","oh my god 😱"],["btw","by the way (кстати)"],["idk","I don't know 🤷"],["hbu","how about you?"],["wyd","what are you doing?"],["ttyl","talk to you later"],["gn","good night 🌙"]];
+const SECS=["","1. Say hi 👋","2. Ask back ❓","3. Be sweet 💖","4. Make plans 📅"];
+
+const STEPS=[
+ {sec:1,j:["hey! 👋","saw ur pic from the lake, so pretty 😍"],
+  t:{type:"choose",p:"Поздоровайся с Джастином",o:[
+   {t:"Hey! What's up?",ok:1},
+   {t:"Goodbye!",why:"Goodbye = «до свидания». Вы же только начинаете разговор 😅"},
+   {t:"Yes, I am.",why:"«Yes, I am» — это ответ на вопрос «Are you…?». Он ничего не спрашивал 🙂"}]}},
+ {j:["not much, just chilling 😎","I'm Justin btw"],
+  t:{type:"slang",w:"btw",o:["by the way — кстати","be there, wait — жди там","bye then — ну пока"]}},
+ {j:[],t:{type:"type",p:"Напиши ему: «Приятно познакомиться!»",a:["Nice to meet you!"]}},
+ {j:["nice to meet u too, {name}! 😊"],
+  t:{type:"build",p:"Скажи: «Мне нравится твой профиль.»",a:"I like your profile.",x:["likes","you"]},heart:1},
+ {j:["haha thanks 😅 I like urs too"],
+  t:{type:"build",p:"Спроси, откуда он",a:"Where are you from?",x:["is","do"]}},
+ {j:["Austin, Texas 🤠","hbu?"],
+  t:{type:"slang",w:"hbu",o:["how about you? — а ты?","how big are you? — какой ты большой?","hi baby, u? — привет, детка"]}},
+ {j:[],t:{type:"free",p:"Ответь, откуда ты",starts:["im from","i am from"],ex:"I'm from Germany."}},
+
+ {sec:2,j:["oh cool!! never been there 😍"],
+  t:{type:"build",p:"Спроси, чем он любит заниматься (for fun)",a:"What do you do for fun?",x:["are","does"]}},
+ {j:["I skateboard 🛹","and I make the BEST tacos in Texas 🌮"],
+  t:{type:"choose",p:"Попроси рассказать подробнее",o:[
+   {t:"Tell me more!",ok:1},
+   {t:"Talk to you later!",why:"Talk to you later = «поговорим позже». Так говорят, когда заканчивают переписку 👋"},
+   {t:"Good night!",why:"Good night = «спокойной ночи», когда уходишь спать 🌙"}]}},
+ {j:["lol my secret is lime + LOTS of cheese 🧀","my dog Max always steals them 🐶"],
+  t:{type:"slang",w:"lol",o:["laughing out loud — смеюсь 😂","lots of love — много любви","look out, lady — осторожно"]}},
+ {j:["what do u do for fun?"],t:{type:"free",p:"Расскажи, что ты любишь делать",starts:["i like","i love","i enjoy"],ex:"I like cooking and dancing."}},
+ {j:["omg nice!! 😍"],t:{type:"slang",w:"omg",o:["oh my god — о боже 😱","oh my girl — о моя девочка","old man game — игра для стариков"]}},
+ {j:["so wyd?"],t:{type:"slang",w:"wyd",o:["what are you doing? — чем занимаешься?","where you driving? — куда едешь?","why you dancing? — зачем танцуешь?"]}},
+ {j:[],t:{type:"free",p:"Ответь, что ты сейчас делаешь",starts:["im","i am"],ex:"I'm drinking tea ☕"}},
+ {j:[],t:{type:"choose",p:"Спроси в ответ: «А ты?» (тут подходят 2 варианта)",o:[
+   {t:"hbu? 😊",ok:1},
+   {t:"How about you?",ok:1},
+   {t:"Who are you?",why:"Who are you? = «Кто ты?» 😳 Звучит так, будто ты его не знаешь"},
+   {t:"How old you?",why:"Это про возраст, и без are: How old ARE you?"}]}},
+ {j:["just eating tacos & texting u 😏","idk why but I'm ALWAYS hungry 😂"],
+  t:{type:"slang",w:"idk",o:["I don't know — не знаю 🤷","I do kiss — я целуюсь","in de kitchen — на кухне"]}},
+ {j:["ok ur turn, ask me anything 😄"],t:{type:"q",p:"Задай ему любой вопрос (по формуле из шпаргалки!)",ex:"What music you like? · You have pets? · What you do for work?"}},
+
+ {sec:3,j:["btw u have a great smile 😊"],
+  t:{type:"choose",p:"Ответь на комплимент",o:[
+   {t:"Aww, thank you! You made me smile 😊",ok:1},
+   {t:"Yes, I know.",why:"😂 «Да, я знаю» — звучит слишком самоуверенно"},
+   {t:"I don't know.",why:"I don't know (idk) = «не знаю». Не подходит к комплименту 🙂"}]},heart:1},
+ {j:["🥹🥹"],
+  t:{type:"choose",p:"Сделай ему комплимент в ответ",o:[
+   {t:"You have a great smile too!",ok:1},
+   {t:"You has a great smile too!",why:"С you всегда have, не has: You HAVE"},
+   {t:"You are great smile too!",why:"Нужен глагол have: You HAVE a great smile"}]}},
+ {j:["stoppp 🙈 ur so sweet"],t:{type:"type",p:"Напиши: «Мне очень нравится с тобой общаться.»",a:["I really like talking to you."]},heart:1},
+ {j:["same!! 💕","I want to show u Austin one day","tacos + sunset by the river 🌅"],
+  t:{type:"choose",p:"Скажи, что это звучит классно",o:[
+   {t:"That sounds fun!",ok:1},
+   {t:"That sounds funny!",why:"funny = смешной 😂. А fun = весело, классно"},
+   {t:"That is sound fun!",why:"Без is: That sounds fun!"}]}},
+
+ {sec:4,j:["haha deal 😄"],t:{type:"build",p:"Спроси, свободен ли он в эти выходные",a:"Are you free this weekend?",x:["do","at"]}},
+ {j:["for u? always 😌","why? 👀"],
+  t:{type:"choose",p:"Предложи созвониться по видео",o:[
+   {t:"Would you like to video call?",ok:1},
+   {t:"Would you like video call?",why:"После would you like нужен to: Would you like TO video call?"},
+   {t:"Do you want call me?",why:"want TO: Do you want TO call me?"}]},heart:1},
+ {j:["YES 😍","saturday 7pm ur time?"],
+  t:{type:"choose",p:"Согласись и попрощайся «до скорого» (коротко, как в чате)",o:[
+   {t:"Perfect! ttyl 😊",ok:1},
+   {t:"Perfect! gn 😴",why:"gn = good night. Сейчас день, рано спать 😂"},
+   {t:"Perfect! idk 🤷",why:"idk = I don't know. Непонятно, согласна ты или нет 😅"}]}},
+ {j:["ttyl 😘"],t:{type:"slang",w:"ttyl",o:["talk to you later — поговорим позже","text the young lady — напиши девушке","thank you, too lovely — спасибо, ты милая"]}},
+ {chip:"🌙 22:47",j:["hey {name}, can't stop thinking about our chat lol","gn! sweet dreams 🌙"],
+  t:{type:"slang",w:"gn",o:["good night — спокойной ночи","good news — хорошие новости","go now — уходи сейчас"]}},
+ {j:[],t:{type:"type",p:"Пожелай ему спокойной ночи и сладких снов",a:["Good night! Sweet dreams 🌙","gn! Sweet dreams 🌙"]},heart:1,end:1}
+];
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const chat=$("#chat"),panel=$("#panel");
+const S={name:"",score:0,done:0,total:STEPS.length,mist:[]};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nm=t=>t.replace(/\{name\}/g,S.name);
+function fmt(t){return esc(nm(t)).replace(/\b(lol|omg|btw|idk|hbu|wyd|ttyl|gn)\b/gi,'<span class="sl">$1</span>')}
+function norm(s){
+  return s.toLowerCase().replace(/[’`´]/g,"'").replace(/[^a-z0-9' ]/g," ").replace(/'/g,"")
+   .replace(/\s+/g," ").trim().split(" ").map(w=>({u:"you",ur:"your",r:"are",urs:"yours"}[w]||w)).join(" ");
+}
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];for(let j=1;j<=b.length;j++)m[i][j]=i?Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return m[a.length][b.length]}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t.replace(/[^\p{L}\p{N}\s'?!.,]/gu,"").replace(/\bu\b/gi,"you").replace(/\bur\b/gi,"your"));u.lang="en-US";u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function scroll(){chat.scrollTop=chat.scrollHeight}
+function meter(){$("#bar").style.width=(S.done?Math.round(S.score/S.total*100):0)+"%";$("#cnt").textContent=S.score+"/"+S.total}
+
+function addJ(t){
+  const last=chat.lastElementChild;
+  if(last&&last.classList.contains("j")){const m=last.querySelector(".mini");if(m)m.classList.add("hide")}
+  const r=document.createElement("div");r.className="row j";
+  r.innerHTML='<div class="mini">🤠</div><div class="bub">'+fmt(t)+"</div>";
+  r.querySelector(".bub").onclick=()=>speak(nm(t));
+  chat.appendChild(r);scroll();return r;
+}
+function addMe(t,fixed){
+  document.querySelectorAll(".seen").forEach(e=>e.remove());
+  const r=document.createElement("div");r.className="row me";
+  r.innerHTML='<div class="bub">'+esc(t)+(fixed?'<span class="fix">✨ исправлено</span>':"")+"</div>";
+  r.querySelector(".bub").onclick=()=>speak(t);
+  chat.appendChild(r);
+  const s=document.createElement("div");s.className="seen";s.textContent="Seen";chat.appendChild(s);
+  scroll();return r;
+}
+function chip(html,cls){const c=document.createElement("div");c.className="chip "+(cls||"");c.innerHTML=html;chat.appendChild(c);scroll()}
+async function typing(t){
+  const r=document.createElement("div");r.className="row j typing";
+  r.innerHTML='<div class="mini">🤠</div><div class="bub"><i></i><i></i><i></i></div>';
+  chat.appendChild(r);scroll();
+  await sleep(Math.min(650+t.length*28,1900));r.remove();
+}
+function heart(row){if(!row)return;const b=row.querySelector(".bub");const h=document.createElement("span");h.className="react";h.textContent="❤️";b.appendChild(h);row.classList.add("hasr");scroll()}
+
+/* ---------- engine ---------- */
+let lastMe=null;
+async function run(i){
+  const st=STEPS[i];
+  panel.innerHTML='<div class="wait">justin.tx печатает…</div>';
+  if(st.sec)chip(SECS[st.sec],"sec");
+  if(st.chip)chip(st.chip);
+  for(const m of st.j){await typing(nm(m));addJ(m)}
+  const res=await task(st.t);
+  if(res.first)S.score++;
+  S.done++;meter();
+  if(res.text){lastMe=addMe(res.text,res.fixed)}
+  if(st.heart&&lastMe){await sleep(500);heart(lastMe)}
+  if(res.reply){await sleep(300);await typing(res.reply);addJ(res.reply)}
+  if(st.end){await sleep(700);await typing("🥰");addJ("🥰");await sleep(1300);return finish()}
+  await sleep(350);run(i+1);
+}
+function head(p){return '<div class="task"><b>Задание:</b><span>'+p+"</span></div>"}
+function miss(p,wrong,right){S.mist.push({p,wrong,right})}
+
+function task(t){return new Promise(done=>{
+  let first=true;
+  /* choose */
+  if(t.type==="choose"){
+    panel.innerHTML=head(t.p)+'<div class="opts"></div><div class="fb"></div>';
+    const box=panel.querySelector(".opts"),fb=panel.querySelector(".fb");
+    shuffle(t.o).forEach(o=>{
+      const b=document.createElement("button");b.className="opt";b.textContent=o.t;
+      b.onclick=()=>{
+        if(b.classList.contains("bad"))return;
+        if(o.ok){b.classList.add("good");setTimeout(()=>done({text:o.t,first}),250)}
+        else{if(first)miss(t.p,o.t,t.o.find(x=>x.ok).t);first=false;b.classList.add("bad");fb.innerHTML='<div class="why">'+o.why+"</div>"}
+      };box.appendChild(b);
+    });
+  }
+  /* slang */
+  else if(t.type==="slang"){
+    const right=t.o[0];
+    panel.innerHTML=head("🤔 Что значит <b style='color:#111'>«"+t.w+"»</b>?")+'<div class="opts"></div><div class="fb"></div>';
+    const box=panel.querySelector(".opts"),fb=panel.querySelector(".fb");
+    shuffle(t.o).forEach(o=>{
+      const b=document.createElement("button");b.className="opt";b.textContent=o;
+      b.onclick=()=>{
+        if(b.classList.contains("bad"))return;
+        if(o===right){b.classList.add("good");chip("📌 <b>"+t.w+"</b> = "+esc(right),"note");setTimeout(()=>done({first}),400)}
+        else{if(first)miss("Что значит «"+t.w+"»?",o,right);first=false;b.classList.add("bad");fb.innerHTML='<div class="why hint">Не то 🙂 Подумай: какие слова начинаются на эти буквы и подходят к сообщению?</div>'}
+      };box.appendChild(b);
+    });
+  }
+  /* build */
+  else if(t.type==="build"){
+    const words=t.a.replace(/[?.!]$/,"").split(" "),punct=t.a.slice(-1);
+    let bankW=shuffle(words.concat(t.x||[]));
+    if(bankW.join(" ")===words.join(" "))bankW=bankW.reverse();
+    panel.innerHTML=head(t.p)+'<div class="build"></div><div class="bank"></div><div class="inrow"><button class="lnk clr">↺ сбросить</button><span style="flex:1"></span><button class="send" disabled>Отправить ➤</button></div><div class="fb"></div>';
+    const bd=panel.querySelector(".build"),bk=panel.querySelector(".bank"),send=panel.querySelector(".send"),fb=panel.querySelector(".fb");
+    let tries=0;
+    const mk=(w,inBuild)=>{const b=document.createElement("button");b.className="tile";b.textContent=w;
+      b.onclick=()=>{(inBuild?bk:bd).appendChild(mk(w,!inBuild));b.remove();send.disabled=!bd.children.length};return b};
+    bankW.forEach(w=>bk.appendChild(mk(w,false)));
+    panel.querySelector(".clr").onclick=()=>{[...bd.children].forEach(c=>c.click())};
+    send.onclick=()=>{
+      const got=[...bd.children].map(c=>c.textContent);
+      if(norm(got.join(" "))===norm(words.join(" "))){done({text:t.a,first})}
+      else{
+        tries++;if(first)miss(t.p,got.join(" ")+punct,t.a);first=false;
+        bd.classList.remove("shake");void bd.offsetWidth;bd.classList.add("shake");
+        if(tries===1)fb.innerHTML='<div class="why hint">Почти! Подсказка: начни с «'+words[0]+"»</div>";
+        else{fb.innerHTML='<div class="why hint">Правильно так: <b>'+esc(t.a)+"</b> — собери и отправь 😉</div>"}
+      }
+    };
+  }
+  /* type exact */
+  else if(t.type==="type"){
+    panel.innerHTML=head(t.p)+'<div class="inrow"><input class="inp" placeholder="Message…" autocomplete="off" autocapitalize="sentences"><button class="send">➤</button></div><div class="fb"></div>';
+    const inp=panel.querySelector(".inp"),fb=panel.querySelector(".fb");let tries=0;
+    const go=()=>{
+      const v=inp.value.trim();if(!v)return;
+      const n=norm(v);
+      for(const a of t.a){const na=norm(a);const d=lev(n,na);
+        if(d===0)return done({text:v,first});
+        if(d<=Math.max(1,Math.floor(na.length/12)))return done({text:a,first,fixed:true});
+      }
+      tries++;if(first)miss(t.p,v,t.a[0]);first=false;
+      const a=t.a[0];
+      if(tries===1)fb.innerHTML='<div class="why hint">Не совсем 🙂 Подсказка: <b>'+esc(a.replace(/[A-Za-z]+/g,w=>w[0]+"_".repeat(w.length-1)))+"</b></div>";
+      else fb.innerHTML='<div class="why hint">Ответ: <b>'+esc(a)+'</b> — напиши его сам(а) ✍️</div>';
+      inp.select();
+    };
+    panel.querySelector(".send").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
+    setTimeout(()=>inp.focus(),100);
+  }
+  /* free answer */
+  else if(t.type==="free"){
+    panel.innerHTML=head(t.p)+'<div class="inrow"><input class="inp" placeholder="Message…" autocomplete="off" autocapitalize="sentences"><button class="send">➤</button></div><div class="ex">Например: '+esc(t.ex)+'</div><div class="fb"></div>';
+    const inp=panel.querySelector(".inp"),fb=panel.querySelector(".fb");
+    const go=()=>{
+      const v=inp.value.trim();if(!v)return;const n=norm(v);
+      const okS=t.starts.find(s=>n.startsWith(s+" ")&&n.length>s.length+1);
+      if(okS)return done({text:v,first});
+      if(first)miss(t.p,v,t.ex);first=false;
+      fb.innerHTML='<div class="why hint">Начни так: <b>'+esc(t.ex.split(" ").slice(0,t.starts[0].split(" ").length).join(" "))+" …</b> и допиши своё 🙂</div>";
+    };
+    panel.querySelector(".send").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
+    setTimeout(()=>inp.focus(),100);
+  }
+  /* free question */
+  else if(t.type==="q"){
+    panel.innerHTML=head(t.p)+'<div class="why hint" style="margin:0 0 8px">💡 Вопрос. слово (what/where/how…) + you + … ?<br>What you do for fun? · You like cooking?</div><div class="inrow"><input class="inp" placeholder="Message…" autocomplete="off" autocapitalize="sentences"><button class="send">➤</button></div><div class="ex">Например: '+esc(t.ex)+'</div><div class="fb"></div>';
+    const inp=panel.querySelector(".inp"),fb=panel.querySelector(".fb");
+    const QW=["what","where","when","who","why","how","do","does","are","is","can","you","would","did","have","which"];
+    const go=()=>{
+      const v=inp.value.trim();if(!v)return;const n=norm(v);const ws=n.split(" ");
+      if(ws.length>=2&&(v.includes("?")||QW.includes(ws[0])))return done({text:v.includes("?")?v:v+"?",first,reply:answerQ(n)});
+      if(first)miss(t.p,v,"What music you like?");first=false;
+      fb.innerHTML='<div class="why hint">Это должен быть вопрос 🙂 Начни с What / Where / How / You… и поставь «?»</div>';
+    };
+    panel.querySelector(".send").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
+    setTimeout(()=>inp.focus(),100);
+  }
+})}
+function answerQ(n){
+  const QA=[[/fun|hobby|free time/,"skateboarding & cooking 🛹🌮"],[/food|eat|taco|cook|hungry/,"tacos obviously 🌮😂"],[/music|song|sing|band/,"country & pop lol don't judge 🤠"],[/\bold\b|age|birthday/,"I'm 26 😄"],[/job|work/,"I'm a graphic designer 🎨"],[/sport|skate|gym/,"skateboarding!! and a little basketball 🏀"],[/dog|cat|pet|animal|max/,"just Max 🐶 he's the boss of the house lol"],[/movie|film|watch|series|netflix/,"Marvel movies all day 🍿"],[/from|live|city|texas|austin/,"Austin, Texas 🤠 best city ever"],[/color|colour/,"blue 💙"],[/girlfriend|single/,"single 😌 why? 👀"]];
+  for(const[r,a]of QA)if(r.test(n))return a;
+  return "haha good question 😂 I'll tell u on our video call 😏";
+}
+
+/* ---------- finish ---------- */
+function finish(){
+  const pct=Math.round(S.score/S.total*100);
+  const big=pct>=90?"😍":pct>=70?"🥰":"😊";
+  const msg=pct>=90?"Justin в восторге! Ты переписываешься как настоящая американка 🇺🇸":pct>=70?"Отличная переписка! Ещё чуть-чуть практики — и будет идеально ✨":"Хорошее начало! Пройди чат ещё раз — фразы запомнятся 💪";
+  const ov=document.createElement("div");ov.className="ov center";
+  ov.innerHTML='<div class="card"><div class="big">'+big+'</div><h1>'+S.score+" / "+S.total+' с первой попытки</h1><p>'+msg+"</p>"+
+   (S.mist.length?'<div class="mist"><p style="margin:4px 0 8px;font-weight:700;color:#222">Повтори вот это 👇</p>'+S.mist.map(m=>"<div><small>"+m.p+"</small><br><s>"+esc(m.wrong)+"</s> → <b>"+esc(m.right)+"</b></div>").join("")+"</div>":"<p>Ни одной ошибки! 🔥</p>")+
+   '<button class="btn" id="again">💬 Пройти чат ещё раз</button><button class="btn sec" id="ph2">📖 Все фразы</button></div>';
+  $("#app").appendChild(ov);
+  $("#again").onclick=()=>location.reload();
+  $("#ph2").onclick=()=>{phrases()};
+}
+
+/* ---------- phrases sheet ---------- */
+function phrases(){
+  const ov=document.createElement("div");ov.className="ov";
+  let h='<div class="sheet"><div class="grab"></div><h3 class="alt">📖 Шпаргалка</h3><p style="font-size:13px;color:#777;margin:2px 0 4px">Нажми 🔊, чтобы послушать</p>';
+  PHRASES.forEach(([s,list])=>{h+="<h3>"+s+"</h3>";list.forEach(([en,ru])=>{h+='<div class="ph"><div><b>'+esc(en)+"</b><small>"+ru+'</small></div><button class="say" data-t="'+esc(en)+'">🔊</button></div>'})});
+  h+='<h3 class="alt">Text like an American 📱</h3><div class="sgrid">'+SLANG.map(([a,b])=>'<div class="sg"><b>'+a+"</b> = "+esc(b)+"</div>").join("")+"</div>";
+  h+='<div class="tip">💡 <b>How to make a question (very easy!)</b><br>Вопрос. слово (what/when/how…) + you + … ?<br>What you do for fun? · Where you from? · What you doing?<br>You like cooking? · You free this weekend?<br><small style="color:#7a6400">В переписке американцы часто пропускают do / are. В полной форме: What <u>do</u> you do for fun? · Where <u>are</u> you from?</small></div>';
+  h+='<button class="btn sec" style="margin-top:16px">Закрыть</button></div>';
+  ov.innerHTML=h;$("#app").appendChild(ov);
+  ov.onclick=e=>{if(e.target===ov||e.target.classList.contains("btn"))ov.remove()};
+  ov.querySelectorAll(".say").forEach(b=>b.onclick=()=>speak(b.dataset.t));
+}
+$("#bookBtn").onclick=phrases;
+
+/* ---------- start ---------- */
+(function start(){
+  const L=[["E","#1f4fd8"],["n","#f28c28"],["g","#d9a521"],["l","#6a7fb5"],["i","#1d2a5c"],["s","#1f4fd8"],["h","#f28c28"],[" ",""],["L","#d9a521"],["i","#6a7fb5"],["z","#1d2a5c"],["z","#1f4fd8"]];
+  const logo=L.map(([c,col])=>c===" "?"&nbsp;":'<span style="color:'+col+'">'+c+"</span>").join("");
+  const ov=document.createElement("div");ov.className="ov center";
+  ov.innerHTML='<div class="card"><div class="big">💌</div><h1>New message from justin.tx</h1>'+
+   '<p>Джастин — американец из Техаса 🤠 Он написал тебе в Instagram и, кажется, флиртует 😏 Поболтай с ним по-английски!</p>'+
+   '<div class="steps">👋 1. Say hi<br>❓ 2. Ask back<br>💖 3. Be sweet<br>📅 4. Make plans<br>📱 + сленг: lol, omg, btw, idk, hbu, wyd, ttyl, gn</div>'+
+   '<p style="font-size:13px">📖 Шпаргалка с фразами — кнопка вверху справа.<br>🔊 Нажми на любое сообщение, чтобы его послушать.</p>'+
+   '<input class="inp" id="nm" placeholder="Как тебя зовут? (по-английски)" maxlength="20">'+
+   '<button class="btn" id="go">Открыть чат 💬</button><div class="logo">'+logo+"</div></div>";
+  $("#app").appendChild(ov);
+  const go=()=>{const v=$("#nm").value.trim();if(!v){$("#nm").focus();$("#nm").classList.add("shake");setTimeout(()=>$("#nm").classList.remove("shake"),400);return}
+    S.name=v.charAt(0).toUpperCase()+v.slice(1);ov.remove();meter();run(0)};
+  $("#go").onclick=go;$("#nm").onkeydown=e=>{if(e.key==="Enter")go()};
+})();
+</script>
+</body>
+</html>
